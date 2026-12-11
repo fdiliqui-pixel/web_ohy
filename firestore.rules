@@ -1,0 +1,165 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isPrimaryOwner() {
+      return isSignedIn() &&
+        request.auth.token.email == 'fdiliqui@gmail.com' &&
+        request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isPrimaryOwner() || (
+        isSignedIn() &&
+        request.auth.token.email_verified == true &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidQuoteData(data) {
+      return data.keys().hasAll([
+        'referenceId', 'fullName', 'email', 'phone', 'city',
+        'projectType', 'desiredTimeline', 'installationRegion', 'notes',
+        'items', 'subtotal', 'logisticsFee', 'ivaRate', 'ivaAmount',
+        'totalEstimated', 'maxLeadTimeWeeks', 'currencyUsed', 'status',
+        'validUntil', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'referenceId', 'fullName', 'email', 'phone', 'city',
+        'projectType', 'desiredTimeline', 'installationRegion', 'notes',
+        'items', 'subtotal', 'logisticsFee', 'ivaRate', 'ivaAmount',
+        'totalEstimated', 'maxLeadTimeWeeks', 'distanceKm', 'resolvedAddress',
+        'currencyUsed', 'status', 'adminNotes', 'validUntil',
+        'createdAt', 'updatedAt'
+      ]) &&
+      data.referenceId is string && data.referenceId.size() >= 12 && data.referenceId.size() <= 20 &&
+      data.referenceId.matches('^OHY-2026-[0-9]{4}$') &&
+      data.fullName is string && data.fullName.size() >= 3 && data.fullName.size() <= 120 &&
+      data.email is string && data.email.size() >= 5 && data.email.size() <= 120 &&
+      data.phone is string && data.phone.size() >= 9 && data.phone.size() <= 32 &&
+      data.city is string && data.city.size() >= 2 && data.city.size() <= 120 &&
+      data.projectType is string && data.projectType in [
+        'Construção Civil',
+        'Compra de Terreno / Lote',
+        'Casa Inacabada / Imóvel',
+        'Fornecimento de Inertes',
+        'Contratação de Trabalhadores'
+      ] &&
+      data.desiredTimeline is string && data.desiredTimeline in [
+        'Imediato (15–30 dias)',
+        '1–3 meses',
+        'Flexível'
+      ] &&
+      data.installationRegion is string && data.installationRegion.size() >= 3 && data.installationRegion.size() <= 80 &&
+      data.notes is string && data.notes.size() <= 1500 &&
+      data.items is list && data.items.size() <= 20 &&
+      (data.items.size() == 0 || (data.items[0] is map && data.items[0].name is string)) &&
+      data.subtotal is number && data.subtotal >= 0 && data.subtotal <= 5000000000 &&
+      data.logisticsFee is number && data.logisticsFee >= 0 && data.logisticsFee <= 25000000 &&
+      data.ivaRate is number && data.ivaRate >= 0 && data.ivaRate <= 0.25 &&
+      data.ivaAmount is number && data.ivaAmount >= 0 && data.ivaAmount <= 1000000000 &&
+      data.totalEstimated is number && data.totalEstimated >= 0 && data.totalEstimated <= 6000000000 &&
+      data.maxLeadTimeWeeks is number && data.maxLeadTimeWeeks >= 1 && data.maxLeadTimeWeeks <= 104 &&
+      (!('distanceKm' in data) || data.distanceKm == null || (data.distanceKm is number && data.distanceKm >= 0 && data.distanceKm <= 3000)) &&
+      (!('resolvedAddress' in data) || data.resolvedAddress == null || (data.resolvedAddress is string && data.resolvedAddress.size() <= 240)) &&
+      data.currencyUsed is string && data.currencyUsed in ['AOA', 'USD', 'EUR'] &&
+      data.status is string && data.status in ['novo', 'em_analise', 'visita_agendada', 'aprovado', 'concluido'] &&
+      (!('adminNotes' in data) || (data.adminNotes is string && data.adminNotes.size() <= 1500)) &&
+      data.validUntil is string && data.validUntil.size() >= 4 && data.validUntil.size() <= 40 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidCatalogOverride(data) {
+      return data.keys().hasAll(['catalogId', 'basePrice', 'availabilityNote', 'updatedAt']) &&
+        data.keys().hasOnly(['catalogId', 'basePrice', 'availabilityNote', 'updatedAt']) &&
+        data.catalogId is string && data.catalogId.size() >= 2 && data.catalogId.size() <= 80 &&
+        data.basePrice is number && data.basePrice >= 1000 && data.basePrice <= 2000000000 &&
+        data.availabilityNote is string && data.availabilityNote.size() >= 2 && data.availabilityNote.size() <= 80 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAdminMember(data) {
+      return data.keys().hasAll(['email', 'createdAt']) &&
+        data.keys().hasOnly(['email', 'name', 'createdAt']) &&
+        data.email is string && data.email.size() >= 5 && data.email.size() <= 120 &&
+        (!('name' in data) || (data.name is string && data.name.size() <= 100)) &&
+        data.createdAt is timestamp;
+    }
+
+    // Startup connection probe
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // Quotes collection:
+    // - Public visitors can submit new quote requests strictly with status == 'novo' and server timestamps
+    // - Only verified Ohy Angola admins can list, read PII, update status/notes, or delete
+    match /quotes/{quoteId} {
+      allow get: if isValidId(quoteId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(quoteId) &&
+        isValidQuoteData(incoming()) &&
+        incoming().status == 'novo' &&
+        !('adminNotes' in incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(quoteId) &&
+        isAdmin() &&
+        isValidQuoteData(incoming()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNotes', 'updatedAt']) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().referenceId == existing().referenceId &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidId(quoteId) && isAdmin();
+    }
+
+    // Catalog live price/availability overrides:
+    // - Publicly readable for storefront rendering
+    // - Writable only by verified admins
+    match /catalog_overrides/{catalogId} {
+      allow get: if isValidId(catalogId);
+      allow list: if true;
+      allow create, update: if isValidId(catalogId) &&
+        isAdmin() &&
+        isValidCatalogOverride(incoming()) &&
+        incoming().catalogId == catalogId &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidId(catalogId) && isAdmin();
+    }
+
+    // Admin team registry managed exclusively by primary owner (fdiliqui@gmail.com)
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && isAdmin();
+      allow list: if isPrimaryOwner();
+      allow create, update: if isValidId(uid) &&
+        isPrimaryOwner() &&
+        isValidAdminMember(incoming()) &&
+        incoming().createdAt == request.time;
+      allow delete: if isValidId(uid) && isPrimaryOwner();
+    }
+  }
+}

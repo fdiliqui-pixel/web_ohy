@@ -1,0 +1,6 @@
+{
+  "name": "Atelier Alvor — Mobiliário & Arquitetura Sob Medida",
+  "description": "Website institucional com catálogo de mobiliário contemporâneo, galeria de projetos realizados e sistema interativo de orçamentos online.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

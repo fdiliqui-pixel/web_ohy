@@ -1,0 +1,224 @@
+{
+  "entities": {
+    "QuoteRequest": {
+      "title": "QuoteRequest",
+      "description": "Online quote submission from a client for construction, land plots, real estate, aggregates, or workforce services.",
+      "type": "object",
+      "properties": {
+        "referenceId": {
+          "type": "string",
+          "pattern": "^OHY-2026-[0-9]{4}$",
+          "maxLength": 20,
+          "minLength": 13,
+          "description": "Unique quote reference identifier."
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120,
+          "description": "Client full name."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 120,
+          "description": "Client email address."
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 9,
+          "maxLength": 32,
+          "description": "Client phone or WhatsApp number."
+        },
+        "city": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "description": "Neighborhood, municipality, or province."
+        },
+        "projectType": {
+          "type": "string",
+          "enum": [
+            "Construção Civil",
+            "Compra de Terreno / Lote",
+            "Casa Inacabada / Imóvel",
+            "Fornecimento de Inertes",
+            "Contratação de Trabalhadores"
+          ],
+          "maxLength": 60,
+          "description": "Selected service category."
+        },
+        "desiredTimeline": {
+          "type": "string",
+          "enum": ["Imediato (15–30 dias)", "1–3 meses", "Flexível"],
+          "maxLength": 40,
+          "description": "Client desired timeline."
+        },
+        "installationRegion": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 80,
+          "description": "Tariff zone for logistics."
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 1500,
+          "description": "Technical notes or custom project description."
+        },
+        "items": {
+          "type": "array",
+          "description": "Bounded list of selected catalog items (max 20)."
+        },
+        "subtotal": {
+          "type": "number",
+          "description": "Subtotal in AOA before logistics and IVA."
+        },
+        "logisticsFee": {
+          "type": "number",
+          "description": "Mobilization and freight fee in AOA."
+        },
+        "ivaRate": {
+          "type": "number",
+          "description": "Angola VAT rate applied (e.g. 0.14 or 0)."
+        },
+        "ivaAmount": {
+          "type": "number",
+          "description": "Calculated IVA amount in AOA."
+        },
+        "totalEstimated": {
+          "type": "number",
+          "description": "Total quote amount including logistics and IVA in AOA."
+        },
+        "maxLeadTimeWeeks": {
+          "type": "number",
+          "description": "Estimated production or mobilization lead time in weeks."
+        },
+        "distanceKm": {
+          "type": "number",
+          "description": "Geocoded road distance in km from Palanca Nova HQ."
+        },
+        "resolvedAddress": {
+          "type": "string",
+          "maxLength": 240,
+          "description": "Resolved OpenStreetMap address."
+        },
+        "currencyUsed": {
+          "type": "string",
+          "enum": ["AOA", "USD", "EUR"],
+          "maxLength": 5,
+          "description": "Display currency used by client."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["novo", "em_analise", "visita_agendada", "aprovado", "concluido"],
+          "maxLength": 30,
+          "description": "Admin workflow status."
+        },
+        "adminNotes": {
+          "type": "string",
+          "maxLength": 1500,
+          "description": "Internal admin follow-up notes."
+        },
+        "validUntil": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Proforma validity date string (15 days)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": [
+        "referenceId",
+        "fullName",
+        "email",
+        "phone",
+        "city",
+        "projectType",
+        "desiredTimeline",
+        "installationRegion",
+        "notes",
+        "items",
+        "subtotal",
+        "logisticsFee",
+        "ivaRate",
+        "ivaAmount",
+        "totalEstimated",
+        "maxLeadTimeWeeks",
+        "currencyUsed",
+        "status",
+        "validUntil",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CatalogOverride": {
+      "title": "CatalogOverride",
+      "description": "Admin-managed live price and availability overrides for catalog offerings.",
+      "type": "object",
+      "properties": {
+        "catalogId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "basePrice": {
+          "type": "number"
+        },
+        "availabilityNote": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["catalogId", "basePrice", "availabilityNote", "updatedAt"]
+    },
+    "AdminMember": {
+      "title": "AdminMember",
+      "description": "Authorized Ohy Angola administrator user record.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 120
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/quotes/{quoteId}": {
+      "schema": { "$ref": "#/entities/QuoteRequest" },
+      "description": "Customer quote submissions (public create with strict validation; admin-only read, update, delete)."
+    },
+    "/catalog_overrides/{catalogId}": {
+      "schema": { "$ref": "#/entities/CatalogOverride" },
+      "description": "Publicly readable catalog pricing/availability overrides editable exclusively by admins."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminMember" },
+      "description": "Authorized admin UIDs managed by the primary owner."
+    }
+  }
+}
