@@ -1,4 +1,16 @@
 export type CurrencyCode = 'AOA' | 'USD' | 'EUR';
+export type LanguageCode = 'pt' | 'en';
+
+export type AppRoute =
+  | '/'
+  | '/sobre'
+  | '/servicos'
+  | `/servicos/${string}`
+  | '/portfolio'
+  | '/orcamento'
+  | '/contactos'
+  | '/novidades'
+  | '/admin';
 
 export interface MarketExchangeRates {
   aoaPerUsd: number;
@@ -20,92 +32,91 @@ export interface LogisticsEstimate {
   source: string;
 }
 
-export type CatalogCategory =
+export type ServiceName =
+  | 'Construção civil e obras públicas'
+  | 'Arquitectura e design'
+  | 'Acabamentos e remodelações'
+  | 'Loteamento de terrenos'
+  | 'Compra e venda de terrenos e imóveis'
+  | 'Comercialização de inertes'
+  | 'Aluguer de materiais de construção'
+  | 'Contratação de trabalhadores eventuais'
+  | 'Serviços especializados';
+
+export type PortfolioCategory =
   | 'Todos'
-  | 'Terrenos'
-  | 'Imóveis & Casas'
-  | 'Inertes'
-  | 'Construção & Serviços';
+  | 'Construção civil'
+  | 'Arquitectura'
+  | 'Design'
+  | 'Acabamentos e remodelações'
+  | 'Projectos imobiliários'
+  | 'Terrenos e loteamentos'
+  | 'Granito e mármore'
+  | 'Outros serviços especializados';
 
-export type GalleryCategory =
-  | 'Todos'
-  | 'Construção Civil'
-  | 'Casas Inacabadas'
-  | 'Loteamentos'
-  | 'Arquitetura & Design';
-
-export type SpecOptionId =
-  | 'padrao-base'
-  | 'acabamento-premium'
-  | 'entrega-rapida'
-  | 'acompanhamento-tecnico';
-
-export interface SpecOption {
-  id: SpecOptionId;
-  name: string;
-  scope: string;
-  swatchHex: string;
-  priceMultiplier: number;
-  notes: string;
-}
-
-export interface DimensionPreset {
-  label: string;
-  dimensions: string;
-  priceDelta: number;
-}
-
-export type BlueprintType =
-  | 'land-plot'
-  | 'unfinished-house'
-  | 'aggregates'
-  | 'civil-work'
-  | 'workforce';
-
-export interface CatalogItem {
+export interface ServiceItem {
   id: string;
-  name: string;
-  category: Exclude<CatalogCategory, 'Todos'>;
-  leadTimeLabel: string;
-  leadTimeWeeks: number;
-  basePrice: number;
-  unitLabel: string;
+  slug: string;
+  code: string;
+  name: ServiceName | string;
   shortDescription: string;
   fullDescription: string;
-  specifications: string[];
-  imageUrl?: string;
-  schematicType?: BlueprintType;
-  availableSpecs: SpecOptionId[];
-  dimensionPresets: DimensionPreset[];
-  availabilityNote: string;
+  solutions: string[];
+  imageUrl?: string | null;
+  referencePriceAoa?: number | null;
+  unitLabel?: string | null;
+  leadTimeLabel?: string | null;
+  active: boolean;
+  order: number;
 }
 
-export interface CatalogOverride {
-  catalogId: string;
-  basePrice: number;
-  availabilityNote: string;
-}
-
-export interface GalleryProject {
+export interface PortfolioProjectItem {
   id: string;
   title: string;
-  category: Exclude<GalleryCategory, 'Todos'>;
-  location: string;
-  year: string;
-  areaSqm: number;
-  durationWeeks: number;
+  category: Exclude<PortfolioCategory, 'Todos'>;
+  description: string;
+  imageUrl?: string | null;
+  locationNote?: string | null;
+  isOfficialShowcase?: boolean;
+  order: number;
+}
+
+export interface NewsPostItem {
+  id: string;
+  title: string;
+  category: string;
   summary: string;
-  materials: string[];
-  imageUrl?: string;
-  schematicType?: BlueprintType;
-  imageAlt: string;
-  clientQuote: {
-    text: string;
-    author: string;
-    role: string;
-    organization: string;
-  };
-  suggestedCatalogIds: string[];
+  body: string;
+  published: boolean;
+  createdAt?: string;
+}
+
+export interface SiteSettings {
+  facebookUrl: string;
+  instagramUrl: string;
+  tiktokUrl: string;
+  linkedinUrl: string;
+  whatsappPrimary: string;
+  officeHours: string;
+  institutionalNotice: string;
+}
+
+export interface QuoteFormData {
+  fullName: string;
+  phone: string;
+  email: string;
+  projectType: ServiceName;
+  city: string;
+  desiredTimeline: 'Imediato (15–30 dias)' | '1–3 meses' | 'Flexível';
+  installationRegion: string;
+  notes: string;
+  honeypot?: string;
+}
+
+export interface AttachmentMetadata {
+  name: string;
+  type: string;
+  sizeKb: number;
 }
 
 export interface QuoteLineItem {
@@ -113,32 +124,12 @@ export interface QuoteLineItem {
   catalogId: string;
   name: string;
   category: string;
-  specId: SpecOptionId;
+  specId: string;
   specName: string;
   dimensions: string;
   unitPrice: number;
   quantity: number;
   leadTimeWeeks: number;
-}
-
-export interface QuoteFormData {
-  fullName: string;
-  email: string;
-  phone: string;
-  city: string;
-  projectType:
-    | 'Construção Civil'
-    | 'Compra de Terreno / Lote'
-    | 'Casa Inacabada / Imóvel'
-    | 'Fornecimento de Inertes'
-    | 'Contratação de Trabalhadores';
-  desiredTimeline: 'Imediato (15–30 dias)' | '1–3 meses' | 'Flexível';
-  installationRegion:
-    | 'Luanda · Kilamba Kiaxi / Palanca'
-    | 'Luanda · Talatona / Belas / Camama'
-    | 'Luanda · Viana / Cacuaco'
-    | 'Outras Províncias de Angola';
-  notes: string;
 }
 
 export type QuoteStatus =
@@ -162,6 +153,9 @@ export interface SubmittedQuote {
   maxLeadTimeWeeks: number;
   distanceKm?: number | null;
   resolvedAddress?: string | null;
+  attachmentName?: string | null;
+  attachmentType?: string | null;
+  attachmentSizeKb?: number | null;
   currencyUsed?: CurrencyCode;
   status?: QuoteStatus;
   adminNotes?: string;
@@ -173,18 +167,16 @@ export interface SubmittedQuote {
   customer: QuoteFormData;
 }
 
-export interface BusinessDivision {
-  slug: string;
-  code: string;
-  title: string;
-  subtitle: string;
-  summary: string;
-  coverage: string;
-  typicalTimeline: string;
-  deliverables: string[];
-  projectType: QuoteFormData['projectType'];
-  schematicType: BlueprintType;
-  imageUrl?: string;
-  catalogIds: string[];
-  galleryIds: string[];
+export type ContactStatus = 'nova' | 'lida' | 'respondida';
+
+export interface ContactMessageItem {
+  docId?: string;
+  fullName: string;
+  phone: string;
+  email: string;
+  subject: string;
+  message: string;
+  status: ContactStatus;
+  adminNotes?: string;
+  createdAt: string;
 }

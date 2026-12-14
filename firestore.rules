@@ -8,7 +8,6 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
-    // Helper primitives
     function isValidId(id) {
       return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
@@ -50,6 +49,7 @@ service cloud.firestore {
       data.keys().hasOnly([
         'referenceId', 'fullName', 'email', 'phone', 'city',
         'projectType', 'desiredTimeline', 'installationRegion', 'notes',
+        'attachmentName', 'attachmentType', 'attachmentSizeKb',
         'items', 'subtotal', 'logisticsFee', 'ivaRate', 'ivaAmount',
         'totalEstimated', 'maxLeadTimeWeeks', 'distanceKm', 'resolvedAddress',
         'currencyUsed', 'status', 'adminNotes', 'validUntil',
@@ -60,21 +60,28 @@ service cloud.firestore {
       data.fullName is string && data.fullName.size() >= 3 && data.fullName.size() <= 120 &&
       data.email is string && data.email.size() >= 5 && data.email.size() <= 120 &&
       data.phone is string && data.phone.size() >= 9 && data.phone.size() <= 32 &&
-      data.city is string && data.city.size() >= 2 && data.city.size() <= 120 &&
+      data.city is string && data.city.size() >= 2 && data.city.size() <= 140 &&
       data.projectType is string && data.projectType in [
-        'Construção Civil',
-        'Compra de Terreno / Lote',
-        'Casa Inacabada / Imóvel',
-        'Fornecimento de Inertes',
-        'Contratação de Trabalhadores'
+        'Construção civil e obras públicas',
+        'Arquitectura e design',
+        'Acabamentos e remodelações',
+        'Loteamento de terrenos',
+        'Compra e venda de terrenos e imóveis',
+        'Comercialização de inertes',
+        'Aluguer de materiais de construção',
+        'Contratação de trabalhadores eventuais',
+        'Serviços especializados'
       ] &&
       data.desiredTimeline is string && data.desiredTimeline in [
         'Imediato (15–30 dias)',
         '1–3 meses',
         'Flexível'
       ] &&
-      data.installationRegion is string && data.installationRegion.size() >= 3 && data.installationRegion.size() <= 80 &&
-      data.notes is string && data.notes.size() <= 1500 &&
+      data.installationRegion is string && data.installationRegion.size() >= 3 && data.installationRegion.size() <= 100 &&
+      data.notes is string && data.notes.size() <= 2000 &&
+      (!('attachmentName' in data) || data.attachmentName == null || (data.attachmentName is string && data.attachmentName.size() <= 160)) &&
+      (!('attachmentType' in data) || data.attachmentType == null || (data.attachmentType is string && data.attachmentType.size() <= 80)) &&
+      (!('attachmentSizeKb' in data) || data.attachmentSizeKb == null || (data.attachmentSizeKb is number && data.attachmentSizeKb >= 0 && data.attachmentSizeKb <= 10240)) &&
       data.items is list && data.items.size() <= 20 &&
       (data.items.size() == 0 || (data.items[0] is map && data.items[0].name is string)) &&
       data.subtotal is number && data.subtotal >= 0 && data.subtotal <= 5000000000 &&
@@ -91,6 +98,87 @@ service cloud.firestore {
       data.validUntil is string && data.validUntil.size() >= 4 && data.validUntil.size() <= 40 &&
       data.createdAt is timestamp &&
       data.updatedAt is timestamp;
+    }
+
+    function isValidContactMessage(data) {
+      return data.keys().hasAll(['fullName', 'phone', 'email', 'subject', 'message', 'status', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['fullName', 'phone', 'email', 'subject', 'message', 'status', 'adminNotes', 'createdAt', 'updatedAt']) &&
+        data.fullName is string && data.fullName.size() >= 3 && data.fullName.size() <= 120 &&
+        data.phone is string && data.phone.size() >= 9 && data.phone.size() <= 32 &&
+        data.email is string && data.email.size() >= 5 && data.email.size() <= 120 &&
+        data.subject is string && data.subject.size() >= 3 && data.subject.size() <= 140 &&
+        data.message is string && data.message.size() >= 10 && data.message.size() <= 2000 &&
+        data.status is string && data.status in ['nova', 'lida', 'respondida'] &&
+        (!('adminNotes' in data) || (data.adminNotes is string && data.adminNotes.size() <= 1000)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidServiceItem(data) {
+      return data.keys().hasAll(['slug', 'code', 'name', 'shortDescription', 'fullDescription', 'solutions', 'active', 'order', 'updatedAt']) &&
+        data.keys().hasOnly(['slug', 'code', 'name', 'shortDescription', 'fullDescription', 'solutions', 'imageUrl', 'referencePriceAoa', 'unitLabel', 'leadTimeLabel', 'active', 'order', 'updatedAt']) &&
+        data.slug is string && data.slug.size() >= 2 && data.slug.size() <= 80 &&
+        data.code is string && data.code.size() >= 1 && data.code.size() <= 10 &&
+        data.name is string && data.name.size() >= 3 && data.name.size() <= 120 &&
+        data.shortDescription is string && data.shortDescription.size() >= 10 && data.shortDescription.size() <= 400 &&
+        data.fullDescription is string && data.fullDescription.size() >= 10 && data.fullDescription.size() <= 1500 &&
+        data.solutions is list && data.solutions.size() >= 1 && data.solutions.size() <= 12 &&
+        (data.solutions[0] is string) &&
+        (!('imageUrl' in data) || data.imageUrl == null || (data.imageUrl is string && data.imageUrl.size() <= 600)) &&
+        (!('referencePriceAoa' in data) || data.referencePriceAoa == null || (data.referencePriceAoa is number && data.referencePriceAoa >= 0 && data.referencePriceAoa <= 2000000000)) &&
+        (!('unitLabel' in data) || data.unitLabel == null || (data.unitLabel is string && data.unitLabel.size() <= 60)) &&
+        (!('leadTimeLabel' in data) || data.leadTimeLabel == null || (data.leadTimeLabel is string && data.leadTimeLabel.size() <= 60)) &&
+        data.active is bool &&
+        data.order is number && data.order >= 0 && data.order <= 999 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPortfolioProject(data) {
+      return data.keys().hasAll(['title', 'category', 'description', 'order', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['title', 'category', 'description', 'imageUrl', 'locationNote', 'isOfficialShowcase', 'order', 'createdAt', 'updatedAt']) &&
+        data.title is string && data.title.size() >= 3 && data.title.size() <= 140 &&
+        data.category is string && data.category in [
+          'Construção civil',
+          'Arquitectura',
+          'Design',
+          'Acabamentos e remodelações',
+          'Projectos imobiliários',
+          'Terrenos e loteamentos',
+          'Granito e mármore',
+          'Outros serviços especializados'
+        ] &&
+        data.description is string && data.description.size() >= 10 && data.description.size() <= 1000 &&
+        (!('imageUrl' in data) || data.imageUrl == null || (data.imageUrl is string && data.imageUrl.size() <= 600)) &&
+        (!('locationNote' in data) || data.locationNote == null || (data.locationNote is string && data.locationNote.size() <= 140)) &&
+        (!('isOfficialShowcase' in data) || data.isOfficialShowcase is bool) &&
+        data.order is number && data.order >= 0 && data.order <= 999 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidNewsPost(data) {
+      return data.keys().hasAll(['title', 'category', 'summary', 'body', 'published', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['title', 'category', 'summary', 'body', 'published', 'createdAt', 'updatedAt']) &&
+        data.title is string && data.title.size() >= 3 && data.title.size() <= 160 &&
+        data.category is string && data.category.size() >= 2 && data.category.size() <= 60 &&
+        data.summary is string && data.summary.size() >= 10 && data.summary.size() <= 400 &&
+        data.body is string && data.body.size() >= 10 && data.body.size() <= 3000 &&
+        data.published is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSiteSettings(data) {
+      return data.keys().hasAll(['updatedAt']) &&
+        data.keys().hasOnly(['facebookUrl', 'instagramUrl', 'tiktokUrl', 'linkedinUrl', 'whatsappPrimary', 'officeHours', 'institutionalNotice', 'updatedAt']) &&
+        (!('facebookUrl' in data) || (data.facebookUrl is string && data.facebookUrl.size() <= 300)) &&
+        (!('instagramUrl' in data) || (data.instagramUrl is string && data.instagramUrl.size() <= 300)) &&
+        (!('tiktokUrl' in data) || (data.tiktokUrl is string && data.tiktokUrl.size() <= 300)) &&
+        (!('linkedinUrl' in data) || (data.linkedinUrl is string && data.linkedinUrl.size() <= 300)) &&
+        (!('whatsappPrimary' in data) || (data.whatsappPrimary is string && data.whatsappPrimary.size() <= 32)) &&
+        (!('officeHours' in data) || (data.officeHours is string && data.officeHours.size() <= 120)) &&
+        (!('institutionalNotice' in data) || (data.institutionalNotice is string && data.institutionalNotice.size() <= 500)) &&
+        data.updatedAt is timestamp;
     }
 
     function isValidCatalogOverride(data) {
@@ -110,14 +198,10 @@ service cloud.firestore {
         data.createdAt is timestamp;
     }
 
-    // Startup connection probe
     match /test/connection {
       allow get: if true;
     }
 
-    // Quotes collection:
-    // - Public visitors can submit new quote requests strictly with status == 'novo' and server timestamps
-    // - Only verified Ohy Angola admins can list, read PII, update status/notes, or delete
     match /quotes/{quoteId} {
       allow get: if isValidId(quoteId) && isAdmin();
       allow list: if isAdmin();
@@ -137,9 +221,76 @@ service cloud.firestore {
       allow delete: if isValidId(quoteId) && isAdmin();
     }
 
-    // Catalog live price/availability overrides:
-    // - Publicly readable for storefront rendering
-    // - Writable only by verified admins
+    match /contact_messages/{messageId} {
+      allow get: if isValidId(messageId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(messageId) &&
+        isValidContactMessage(incoming()) &&
+        incoming().status == 'nova' &&
+        !('adminNotes' in incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(messageId) &&
+        isAdmin() &&
+        isValidContactMessage(incoming()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNotes', 'updatedAt']) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidId(messageId) && isAdmin();
+    }
+
+    match /services/{serviceId} {
+      allow get: if isValidId(serviceId);
+      allow list: if true;
+      allow create, update: if isValidId(serviceId) &&
+        isAdmin() &&
+        isValidServiceItem(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidId(serviceId) && isAdmin();
+    }
+
+    match /projects/{projectId} {
+      allow get: if isValidId(projectId);
+      allow list: if true;
+      allow create: if isValidId(projectId) &&
+        isAdmin() &&
+        isValidPortfolioProject(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(projectId) &&
+        isAdmin() &&
+        isValidPortfolioProject(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidId(projectId) && isAdmin();
+    }
+
+    match /news/{newsId} {
+      allow get: if isValidId(newsId) && (existing().published == true || isAdmin());
+      allow list: if resource.data.published == true || isAdmin();
+      allow create: if isValidId(newsId) &&
+        isAdmin() &&
+        isValidNewsPost(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(newsId) &&
+        isAdmin() &&
+        isValidNewsPost(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidId(newsId) && isAdmin();
+    }
+
+    match /site_settings/{settingId} {
+      allow get: if isValidId(settingId);
+      allow list: if true;
+      allow create, update: if isValidId(settingId) &&
+        isAdmin() &&
+        isValidSiteSettings(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidId(settingId) && isAdmin();
+    }
+
     match /catalog_overrides/{catalogId} {
       allow get: if isValidId(catalogId);
       allow list: if true;
@@ -151,7 +302,6 @@ service cloud.firestore {
       allow delete: if isValidId(catalogId) && isAdmin();
     }
 
-    // Admin team registry managed exclusively by primary owner (fdiliqui@gmail.com)
     match /admins/{uid} {
       allow get: if isValidId(uid) && isAdmin();
       allow list: if isPrimaryOwner();

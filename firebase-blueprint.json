@@ -2,139 +2,63 @@
   "entities": {
     "QuoteRequest": {
       "title": "QuoteRequest",
-      "description": "Online quote submission from a client for construction, land plots, real estate, aggregates, or workforce services.",
+      "description": "Customer quote request for Ohy Angola services, land plots, real estate, aggregates, equipment rental, or workforce.",
       "type": "object",
       "properties": {
         "referenceId": {
           "type": "string",
           "pattern": "^OHY-2026-[0-9]{4}$",
-          "maxLength": 20,
           "minLength": 13,
-          "description": "Unique quote reference identifier."
+          "maxLength": 20
         },
-        "fullName": {
-          "type": "string",
-          "minLength": 3,
-          "maxLength": 120,
-          "description": "Client full name."
-        },
-        "email": {
-          "type": "string",
-          "format": "email",
-          "minLength": 5,
-          "maxLength": 120,
-          "description": "Client email address."
-        },
-        "phone": {
-          "type": "string",
-          "minLength": 9,
-          "maxLength": 32,
-          "description": "Client phone or WhatsApp number."
-        },
-        "city": {
-          "type": "string",
-          "minLength": 2,
-          "maxLength": 120,
-          "description": "Neighborhood, municipality, or province."
-        },
+        "fullName": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "minLength": 5, "maxLength": 120 },
+        "phone": { "type": "string", "minLength": 9, "maxLength": 32 },
+        "city": { "type": "string", "minLength": 2, "maxLength": 140 },
         "projectType": {
           "type": "string",
           "enum": [
-            "Construção Civil",
-            "Compra de Terreno / Lote",
-            "Casa Inacabada / Imóvel",
-            "Fornecimento de Inertes",
-            "Contratação de Trabalhadores"
+            "Construção civil e obras públicas",
+            "Arquitectura e design",
+            "Acabamentos e remodelações",
+            "Loteamento de terrenos",
+            "Compra e venda de terrenos e imóveis",
+            "Comercialização de inertes",
+            "Aluguer de materiais de construção",
+            "Contratação de trabalhadores eventuais",
+            "Serviços especializados"
           ],
-          "maxLength": 60,
-          "description": "Selected service category."
+          "maxLength": 80
         },
         "desiredTimeline": {
           "type": "string",
           "enum": ["Imediato (15–30 dias)", "1–3 meses", "Flexível"],
-          "maxLength": 40,
-          "description": "Client desired timeline."
+          "maxLength": 40
         },
-        "installationRegion": {
-          "type": "string",
-          "minLength": 3,
-          "maxLength": 80,
-          "description": "Tariff zone for logistics."
-        },
-        "notes": {
-          "type": "string",
-          "maxLength": 1500,
-          "description": "Technical notes or custom project description."
-        },
-        "items": {
-          "type": "array",
-          "description": "Bounded list of selected catalog items (max 20)."
-        },
-        "subtotal": {
-          "type": "number",
-          "description": "Subtotal in AOA before logistics and IVA."
-        },
-        "logisticsFee": {
-          "type": "number",
-          "description": "Mobilization and freight fee in AOA."
-        },
-        "ivaRate": {
-          "type": "number",
-          "description": "Angola VAT rate applied (e.g. 0.14 or 0)."
-        },
-        "ivaAmount": {
-          "type": "number",
-          "description": "Calculated IVA amount in AOA."
-        },
-        "totalEstimated": {
-          "type": "number",
-          "description": "Total quote amount including logistics and IVA in AOA."
-        },
-        "maxLeadTimeWeeks": {
-          "type": "number",
-          "description": "Estimated production or mobilization lead time in weeks."
-        },
-        "distanceKm": {
-          "type": "number",
-          "description": "Geocoded road distance in km from Palanca Nova HQ."
-        },
-        "resolvedAddress": {
-          "type": "string",
-          "maxLength": 240,
-          "description": "Resolved OpenStreetMap address."
-        },
-        "currencyUsed": {
-          "type": "string",
-          "enum": ["AOA", "USD", "EUR"],
-          "maxLength": 5,
-          "description": "Display currency used by client."
-        },
+        "installationRegion": { "type": "string", "minLength": 3, "maxLength": 100 },
+        "notes": { "type": "string", "maxLength": 2000 },
+        "attachmentName": { "type": "string", "maxLength": 160 },
+        "attachmentType": { "type": "string", "maxLength": 80 },
+        "attachmentSizeKb": { "type": "number" },
+        "items": { "type": "array" },
+        "subtotal": { "type": "number" },
+        "logisticsFee": { "type": "number" },
+        "ivaRate": { "type": "number" },
+        "ivaAmount": { "type": "number" },
+        "totalEstimated": { "type": "number" },
+        "maxLeadTimeWeeks": { "type": "number" },
+        "distanceKm": { "type": "number" },
+        "resolvedAddress": { "type": "string", "maxLength": 240 },
+        "currencyUsed": { "type": "string", "enum": ["AOA", "USD", "EUR"], "maxLength": 5 },
         "status": {
           "type": "string",
           "enum": ["novo", "em_analise", "visita_agendada", "aprovado", "concluido"],
-          "maxLength": 30,
-          "description": "Admin workflow status."
+          "maxLength": 30
         },
-        "adminNotes": {
-          "type": "string",
-          "maxLength": 1500,
-          "description": "Internal admin follow-up notes."
-        },
-        "validUntil": {
-          "type": "string",
-          "maxLength": 40,
-          "description": "Proforma validity date string (15 days)."
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time",
-          "description": "Server creation timestamp."
-        },
-        "updatedAt": {
-          "type": "string",
-          "format": "date-time",
-          "description": "Server last update timestamp."
-        }
+        "adminNotes": { "type": "string", "maxLength": 1500 },
+        "validUntil": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": [
         "referenceId",
@@ -160,28 +84,124 @@
         "updatedAt"
       ]
     },
-    "CatalogOverride": {
-      "title": "CatalogOverride",
-      "description": "Admin-managed live price and availability overrides for catalog offerings.",
+    "ContactMessage": {
+      "title": "ContactMessage",
+      "description": "Direct customer inquiry submitted from the Contacts page.",
       "type": "object",
       "properties": {
-        "catalogId": {
+        "fullName": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "phone": { "type": "string", "minLength": 9, "maxLength": 32 },
+        "email": { "type": "string", "format": "email", "minLength": 5, "maxLength": 120 },
+        "subject": { "type": "string", "minLength": 3, "maxLength": 140 },
+        "message": { "type": "string", "minLength": 10, "maxLength": 2000 },
+        "status": { "type": "string", "enum": ["nova", "lida", "respondida"], "maxLength": 20 },
+        "adminNotes": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["fullName", "phone", "email", "subject", "message", "status", "createdAt", "updatedAt"]
+    },
+    "ServiceCatalogItem": {
+      "title": "ServiceCatalogItem",
+      "description": "Admin-managed service category and offering details.",
+      "type": "object",
+      "properties": {
+        "slug": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "code": { "type": "string", "minLength": 1, "maxLength": 10 },
+        "name": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "shortDescription": { "type": "string", "minLength": 10, "maxLength": 400 },
+        "fullDescription": { "type": "string", "minLength": 10, "maxLength": 1500 },
+        "solutions": { "type": "array" },
+        "imageUrl": { "type": "string", "maxLength": 600 },
+        "referencePriceAoa": { "type": "number" },
+        "unitLabel": { "type": "string", "maxLength": 60 },
+        "leadTimeLabel": { "type": "string", "maxLength": 60 },
+        "active": { "type": "boolean" },
+        "order": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "slug",
+        "code",
+        "name",
+        "shortDescription",
+        "fullDescription",
+        "solutions",
+        "active",
+        "order",
+        "updatedAt"
+      ]
+    },
+    "PortfolioProject": {
+      "title": "PortfolioProject",
+      "description": "Admin-managed portfolio project and photography item.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 3, "maxLength": 140 },
+        "category": {
           "type": "string",
-          "minLength": 2,
-          "maxLength": 80
+          "enum": [
+            "Construção civil",
+            "Arquitectura",
+            "Design",
+            "Acabamentos e remodelações",
+            "Projectos imobiliários",
+            "Terrenos e loteamentos",
+            "Granito e mármore",
+            "Outros serviços especializados"
+          ],
+          "maxLength": 60
         },
-        "basePrice": {
-          "type": "number"
-        },
-        "availabilityNote": {
-          "type": "string",
-          "minLength": 2,
-          "maxLength": 80
-        },
-        "updatedAt": {
-          "type": "string",
-          "format": "date-time"
-        }
+        "description": { "type": "string", "minLength": 10, "maxLength": 1000 },
+        "imageUrl": { "type": "string", "maxLength": 600 },
+        "locationNote": { "type": "string", "maxLength": 140 },
+        "isOfficialShowcase": { "type": "boolean" },
+        "order": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "category", "description", "order", "createdAt", "updatedAt"]
+    },
+    "NewsPost": {
+      "title": "NewsPost",
+      "description": "Institutional updates, news, and announcements published by admins.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "category": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "summary": { "type": "string", "minLength": 10, "maxLength": 400 },
+        "body": { "type": "string", "minLength": 10, "maxLength": 3000 },
+        "published": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "category", "summary", "body", "published", "createdAt", "updatedAt"]
+    },
+    "SiteSettings": {
+      "title": "SiteSettings",
+      "description": "Admin-editable institutional info and social links.",
+      "type": "object",
+      "properties": {
+        "facebookUrl": { "type": "string", "maxLength": 300 },
+        "instagramUrl": { "type": "string", "maxLength": 300 },
+        "tiktokUrl": { "type": "string", "maxLength": 300 },
+        "linkedinUrl": { "type": "string", "maxLength": 300 },
+        "whatsappPrimary": { "type": "string", "maxLength": 32 },
+        "officeHours": { "type": "string", "maxLength": 120 },
+        "institutionalNotice": { "type": "string", "maxLength": 500 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["updatedAt"]
+    },
+    "CatalogOverride": {
+      "title": "CatalogOverride",
+      "description": "Legacy live price overrides.",
+      "type": "object",
+      "properties": {
+        "catalogId": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "basePrice": { "type": "number" },
+        "availabilityNote": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["catalogId", "basePrice", "availabilityNote", "updatedAt"]
     },
@@ -190,19 +210,9 @@
       "description": "Authorized Ohy Angola administrator user record.",
       "type": "object",
       "properties": {
-        "email": {
-          "type": "string",
-          "format": "email",
-          "maxLength": 120
-        },
-        "name": {
-          "type": "string",
-          "maxLength": 100
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time"
-        }
+        "email": { "type": "string", "format": "email", "maxLength": 120 },
+        "name": { "type": "string", "maxLength": 100 },
+        "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["email", "createdAt"]
     }
@@ -210,15 +220,35 @@
   "firestore": {
     "/quotes/{quoteId}": {
       "schema": { "$ref": "#/entities/QuoteRequest" },
-      "description": "Customer quote submissions (public create with strict validation; admin-only read, update, delete)."
+      "description": "Quote requests (public create, admin-only read/update/delete)."
+    },
+    "/contact_messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ContactMessage" },
+      "description": "Contact page inquiries (public create, admin-only read/update/delete)."
+    },
+    "/services/{serviceId}": {
+      "schema": { "$ref": "#/entities/ServiceCatalogItem" },
+      "description": "Publicly readable service definitions manageable by admins."
+    },
+    "/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/PortfolioProject" },
+      "description": "Publicly readable portfolio projects and photos manageable by admins."
+    },
+    "/news/{newsId}": {
+      "schema": { "$ref": "#/entities/NewsPost" },
+      "description": "Company news/updates manageable by admins."
+    },
+    "/site_settings/{settingId}": {
+      "schema": { "$ref": "#/entities/SiteSettings" },
+      "description": "Public institutional settings and social links editable by admins."
     },
     "/catalog_overrides/{catalogId}": {
       "schema": { "$ref": "#/entities/CatalogOverride" },
-      "description": "Publicly readable catalog pricing/availability overrides editable exclusively by admins."
+      "description": "Publicly readable pricing overrides editable by admins."
     },
     "/admins/{uid}": {
       "schema": { "$ref": "#/entities/AdminMember" },
-      "description": "Authorized admin UIDs managed by the primary owner."
+      "description": "Authorized admin UIDs managed by primary owner."
     }
   }
 }

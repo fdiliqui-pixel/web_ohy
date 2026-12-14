@@ -36,10 +36,14 @@
 }
 
 @media print {
-  header, footer, #inicio, #divisoes, #catalogo, #galeria, #processo, #faq-localizacao, .no-print {
+  header, footer, .no-print {
     display: none !important;
+  }
+  body {
+    background: #FFFFFF !important;
   }
   #orcamento {
     padding: 0 !important;
+    background: #FFFFFF !important;
   }
 }
