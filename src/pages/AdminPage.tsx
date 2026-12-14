@@ -803,13 +803,25 @@ export const AdminPage: React.FC<AdminPageProps> = ({
               >
                 Entrar com Google
               </button>
-              <button
-                type="button"
-                onClick={handleRedirectLogin}
-                className="w-full py-2.5 border border-[#D4D4D8] text-[#404040] text-xs font-medium rounded-lg hover:bg-[#F4F4F5] transition-colors cursor-pointer"
-              >
-                Entrar por Redireccionamento (alternativa)
-              </button>
+
+              {typeof window !== 'undefined' && window.self !== window.top ? (
+                <a
+                  href={window.location.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block w-full py-2.5 border border-[#D4D4D8] text-[#404040] text-xs font-medium rounded-lg hover:bg-[#F4F4F5] transition-colors text-center"
+                >
+                  Abrir Painel numa Nova Aba (recomendado)
+                </a>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleRedirectLogin}
+                  className="w-full py-2.5 border border-[#D4D4D8] text-[#404040] text-xs font-medium rounded-lg hover:bg-[#F4F4F5] transition-colors cursor-pointer"
+                >
+                  Entrar por Redireccionamento (alternativa)
+                </button>
+              )}
             </div>
           )}
         </div>
