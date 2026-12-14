@@ -16,8 +16,10 @@ import {
   Users,
 } from 'lucide-react';
 import {
+  getRedirectResult,
   onAuthStateChanged,
   signInWithPopup,
+  signInWithRedirect,
   signOut,
   type User as FirebaseUser,
 } from 'firebase/auth';
@@ -50,6 +52,7 @@ import {
 import {
   auth,
   db,
+  FIREBASE_PROJECT_ID,
   googleProvider,
   handleFirestoreError,
   OperationType,
@@ -127,6 +130,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
   const [isAuthorized, setIsAuthorized] = useState(false);
   const [isPrimaryOwner, setIsPrimaryOwner] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [authErrorCode, setAuthErrorCode] = useState<string | null>(null);
 
   const [tab, setTab] = useState<AdminTab>('overview');
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -226,10 +230,59 @@ export const AdminPage: React.FC<AdminPageProps> = ({
   const [newAdminEmail, setNewAdminEmail] = useState('');
   const [newAdminName, setNewAdminName] = useState('');
 
+  const formatFirebaseAuthError = (err: unknown): { code: string; message: string } => {
+    const code =
+      typeof err === 'object' && err !== null && 'code' in err
+        ? String((err as { code?: unknown }).code || '')
+        : '';
+    const host = typeof window !== 'undefined' ? window.location.hostname : '';
+    if (code === 'auth/unauthorized-domain') {
+      return {
+        code,
+        message: `O domínio "${host}" ainda não está autorizado no Firebase Authentication. Adicione este domínio na consola do Firebase (Authentication → Settings → Authorized domains).`,
+      };
+    }
+    if (code === 'auth/popup-blocked' || code === 'auth/cancelled-popup-request') {
+      return {
+        code,
+        message:
+          'O navegador bloqueou a janela de login Google. Clique em "Entrar por Redireccionamento" abaixo ou abra o painel numa nova aba.',
+      };
+    }
+    if (code === 'auth/popup-closed-by-user') {
+      return {
+        code,
+        message: 'A janela de autenticação Google foi fechada antes de concluir o acesso.',
+      };
+    }
+    if (code === 'auth/operation-not-supported-in-this-environment') {
+      return {
+        code,
+        message:
+          'O armazenamento de sessão do navegador está restrito neste contexto incorporado. Abra o Painel Administrativo directamente numa nova aba do navegador.',
+      };
+    }
+    if (code === 'auth/network-request-failed') {
+      return {
+        code,
+        message: 'Falha de ligação ao Firebase Authentication. Verifique a internet e tente novamente.',
+      };
+    }
+    const rawMsg = err instanceof Error ? err.message : 'Não foi possível iniciar sessão com o Google.';
+    return { code, message: rawMsg };
+  };
+
   useEffect(() => {
+    getRedirectResult(auth).catch((err) => {
+      const formatted = formatFirebaseAuthError(err);
+      setAuthErrorCode(formatted.code || null);
+      setAuthError(formatted.message);
+    });
+
     const unsub = onAuthStateChanged(auth, async (current) => {
       setUser(current);
       setAuthError(null);
+      setAuthErrorCode(null);
       if (!current) {
         setIsAuthorized(false);
         setIsPrimaryOwner(false);
@@ -238,7 +291,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({
       }
 
       const ownerMatch =
-        current.email === PRIMARY_OWNER_EMAIL && current.emailVerified === true;
+        (current.email || '').toLowerCase() === PRIMARY_OWNER_EMAIL.toLowerCase() &&
+        current.emailVerified === true;
       setIsPrimaryOwner(ownerMatch);
 
       if (ownerMatch) {
@@ -257,14 +311,28 @@ export const AdminPage: React.FC<AdminPageProps> = ({
       try {
         const snap = await getDoc(doc(db, 'admins', current.uid));
         setIsAuthorized(snap.exists());
-      } catch {
+      } catch (err) {
         setIsAuthorized(false);
+        const msg = err instanceof Error ? err.message : '';
+        if (msg && !msg.includes('permission-denied') && !msg.includes('Missing or insufficient permissions')) {
+          setAuthError(`Erro ao verificar permissão no Firestore: ${msg}`);
+        }
       } finally {
         setAuthLoading(false);
       }
     });
     return () => unsub();
   }, []);
+
+  const reportSnapshotError = (err: unknown, path: string) => {
+    try {
+      handleFirestoreError(err, OperationType.LIST, path);
+    } catch {
+      // Logged structured JSON; surface friendly error in Admin UI
+    }
+    const detail = err instanceof Error ? err.message : String(err);
+    setActionError(`Erro ao carregar dados de "${path}" no Firestore: ${detail}`);
+  };
 
   useEffect(() => {
     if (!isAuthorized) return;
@@ -309,7 +377,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
         });
         setQuotes(rows);
       },
-      (err) => handleFirestoreError(err, OperationType.LIST, 'quotes')
+      (err) => reportSnapshotError(err, 'quotes')
     );
 
     const qMsgs = query(
@@ -336,7 +404,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
         });
         setMessages(rows);
       },
-      (err) => handleFirestoreError(err, OperationType.LIST, 'contact_messages')
+      (err) => reportSnapshotError(err, 'contact_messages')
     );
 
     const qNews = query(collection(db, 'news'), orderBy('createdAt', 'desc'), limit(50));
@@ -357,7 +425,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
         });
         setAllNews(rows);
       },
-      (err) => handleFirestoreError(err, OperationType.LIST, 'news')
+      (err) => reportSnapshotError(err, 'news')
     );
 
     let unsubAdmins: (() => void) | undefined;
@@ -373,7 +441,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
             }))
           );
         },
-        (err) => handleFirestoreError(err, OperationType.LIST, 'admins')
+        (err) => reportSnapshotError(err, 'admins')
       );
     }
 
@@ -398,12 +466,25 @@ export const AdminPage: React.FC<AdminPageProps> = ({
 
   const handleLogin = async () => {
     setAuthError(null);
+    setAuthErrorCode(null);
     try {
       await signInWithPopup(auth, googleProvider);
     } catch (err) {
-      setAuthError(
-        err instanceof Error ? err.message : 'Não foi possível iniciar sessão com o Google.'
-      );
+      const formatted = formatFirebaseAuthError(err);
+      setAuthErrorCode(formatted.code || null);
+      setAuthError(formatted.message);
+    }
+  };
+
+  const handleRedirectLogin = async () => {
+    setAuthError(null);
+    setAuthErrorCode(null);
+    try {
+      await signInWithRedirect(auth, googleProvider);
+    } catch (err) {
+      const formatted = formatFirebaseAuthError(err);
+      setAuthErrorCode(formatted.code || null);
+      setAuthError(formatted.message);
     }
   };
 
@@ -669,7 +750,33 @@ export const AdminPage: React.FC<AdminPageProps> = ({
           </div>
 
           {authError && (
-            <p className="text-xs text-[#C8102E] bg-[#FEF2F2] p-3 rounded-lg">{authError}</p>
+            <div className="text-left text-xs text-[#991B1B] bg-[#FEF2F2] border border-[#FECACA] p-3.5 rounded-lg space-y-2">
+              <p className="leading-relaxed">{authError}</p>
+              {authErrorCode === 'auth/unauthorized-domain' && typeof window !== 'undefined' && (
+                <div className="pt-1 space-y-1.5 border-t border-[#FECACA]">
+                  <p className="font-mono text-[11px] bg-white px-2 py-1 rounded border border-[#FECACA] text-[#141414] break-all">
+                    {window.location.hostname}
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => navigator.clipboard?.writeText(window.location.hostname)}
+                      className="underline font-semibold text-[#141414] cursor-pointer"
+                    >
+                      Copiar domínio
+                    </button>
+                    <a
+                      href={`https://console.firebase.google.com/project/${FIREBASE_PROJECT_ID}/authentication/settings`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="underline font-semibold text-[#C8102E]"
+                    >
+                      Abrir Firebase Authorized Domains →
+                    </a>
+                  </div>
+                </div>
+              )}
+            </div>
           )}
 
           {user && !isAuthorized ? (
@@ -677,7 +784,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
               <p className="text-xs text-[#991B1B] bg-[#FEF2F2] p-3 rounded-lg">
                 A conta <strong>{user.email}</strong> (UID:{' '}
                 <code className="font-mono">{user.uid}</code>) ainda não possui permissão
-                administrativa.
+                administrativa. Entre com <strong>{PRIMARY_OWNER_EMAIL}</strong>.
               </p>
               <button
                 type="button"
@@ -688,13 +795,22 @@ export const AdminPage: React.FC<AdminPageProps> = ({
               </button>
             </div>
           ) : (
-            <button
-              type="button"
-              onClick={handleLogin}
-              className="w-full py-3 bg-[#141414] text-white text-xs font-semibold rounded-lg hover:bg-[#262626] transition-colors cursor-pointer"
-            >
-              Entrar com Google
-            </button>
+            <div className="space-y-2.5">
+              <button
+                type="button"
+                onClick={handleLogin}
+                className="w-full py-3 bg-[#141414] text-white text-xs font-semibold rounded-lg hover:bg-[#262626] transition-colors cursor-pointer"
+              >
+                Entrar com Google
+              </button>
+              <button
+                type="button"
+                onClick={handleRedirectLogin}
+                className="w-full py-2.5 border border-[#D4D4D8] text-[#404040] text-xs font-medium rounded-lg hover:bg-[#F4F4F5] transition-colors cursor-pointer"
+              >
+                Entrar por Redireccionamento (alternativa)
+              </button>
+            </div>
           )}
         </div>
       </div>
